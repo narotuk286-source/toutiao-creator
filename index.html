@@ -1,113 +1,486 @@
+
 <!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#c8322b">
-<title>头条图文创作助手</title>
+<title>今日头条 AI 图文创作助手</title>
 <style>
-:root{--red:#c8322b;--ink:#202124;--muted:#6b7280;--line:#e7e7e7;--bg:#f5f6f8;--card:#fff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Noto Sans SC",sans-serif}
-header{background:linear-gradient(135deg,#b92220,#e05a43);color:#fff;padding:22px 18px 26px}
-header .wrap,main{max-width:980px;margin:auto}h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#ffe8e5;font-size:13px}
-main{padding:16px 14px 40px}.tabs{display:flex;gap:8px;overflow:auto;margin:0 0 14px}.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;white-space:nowrap;color:#444}.tab.active{background:var(--red);color:#fff;border-color:var(--red)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #00000005}
-h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-label{display:block;font-size:13px;color:#555;margin:0 0 5px}select,input,textarea{width:100%;border:1px solid #d9dce1;border-radius:10px;padding:11px 12px;background:#fff;color:#222;font:inherit}
-textarea{min-height:130px;resize:vertical}button{border:0;border-radius:10px;padding:11px 15px;font:inherit;cursor:pointer}.primary{background:var(--red);color:white}.secondary{background:#f1f2f4;color:#333}.danger{background:#fff0ef;color:#b42318}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chips{display:flex;gap:7px;flex-wrap:wrap}.chip{padding:7px 10px;border:1px solid #e2e2e2;border-radius:999px;background:#fff;font-size:13px;cursor:pointer}.chip.selected{border-color:var(--red);background:#fff2f0;color:var(--red)}
-.article{border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:12px}.article h3{margin:0 0 7px;font-size:16px}.article .meta{font-size:12px;color:var(--muted);margin-bottom:8px}.article p{white-space:pre-wrap;margin:0 0 8px}.hidden{display:none}.notice{background:#fff8e8;border:1px solid #f2dfb4;border-radius:10px;padding:10px 12px;color:#78551b;font-size:13px}
-.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat input{padding:8px}.small{font-size:12px;color:var(--muted)}.footer{text-align:center;color:#888;font-size:12px;padding:12px}
-@media(min-width:700px){.grid.two{grid-template-columns:1fr 1fr}.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+:root{--red:#c8322b;--ink:#202124;--muted:#6b7280;--line:#e7e7e7;--bg:#f5f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Noto Sans SC",sans-serif}
+header{background:linear-gradient(135deg,#b92220,#e05a43);color:white;padding:22px 18px 26px}
+header .wrap,main{max-width:980px;margin:auto}
+h1{font-size:23px;margin:0 0 5px}
+header p{margin:0;color:#ffe8e5;font-size:13px}
+main{padding:16px 14px 40px}
+.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}
+.tab,.chip{border:1px solid var(--line);background:white;border-radius:999px;padding:9px 14px;white-space:nowrap;cursor:pointer}
+.tab.active{background:var(--red);color:white;border-color:var(--red)}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #00000005}
+h2{font-size:17px;margin:0 0 12px}
+h3{font-size:15px;margin:12px 0 7px}
+.muted,.small{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:13px;color:#555;margin:0 0 5px}
+select,input,textarea{width:100%;border:1px solid #d9dce1;border-radius:10px;padding:11px 12px;background:white;color:#222;font:inherit}
+textarea{min-height:130px;resize:vertical}
+button{border:0;border-radius:10px;padding:11px 15px;font:inherit;cursor:pointer}
+.primary{background:var(--red);color:white}
+.secondary{background:#f1f2f4;color:#333}
+.danger{background:#fff0ef;color:#b42318}
+button:disabled{opacity:.55;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{padding:7px 10px;font-size:13px}
+.article{border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:12px}
+.meta{font-size:12px;color:var(--muted);margin-bottom:8px}
+.hidden{display:none!important}
+.notice{background:#fff8e8;border:1px solid #f2dfb4;border-radius:10px;padding:10px 12px;color:#78551b;font-size:13px}
+.status{padding:10px 12px;border-radius:10px;background:#f1f2f4;font-size:13px;margin-top:10px;white-space:pre-wrap}
+.status.ok{background:#eaf8ef;color:#176b36}
+.status.error{background:#fff0ef;color:#b42318}
+.footer{text-align:center;color:#888;font-size:12px;padding:12px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>头条图文创作助手</h1><p>选题灵感 · 图文初稿 · 标题优化 · 发布复盘｜手机浏览器可用</p></div></header>
+<header>
+ <div class="wrap">
+  <h1>今日头条 AI 图文创作助手</h1>
+  <p>AI 选题 · 标题创作 · 图文生成 · ComfyUI 配图 · 发布复盘</p>
+ </div>
+</header>
 <main>
 <nav class="tabs">
-<button class="tab active" data-tab="create">创作工作台</button><button class="tab" data-tab="ideas">选题灵感</button><button class="tab" data-tab="records">发布记录</button><button class="tab" data-tab="guide">使用说明</button>
+ <button class="tab active" data-tab="create">创作工作台</button>
+ <button class="tab" data-tab="ideas">选题灵感</button>
+ <button class="tab" data-tab="records">发布记录</button>
+ <button class="tab" data-tab="guide">使用说明</button>
 </nav>
+
 <section id="create">
-<div class="panel">
-<h2>① 选择今天要写的内容</h2>
-<div class="grid">
-<div><label>内容频道</label><select id="channel">
-<option>生活小妙招</option><option>美食与生活</option><option>生活感悟与情感</option><option>省钱与实用知识</option><option>AI与科技</option><option>热点与季节生活</option>
-</select></div>
-<div><label>文章风格</label><select id="style"><option>实用亲切，像朋友分享</option><option>轻松有趣，有生活气</option><option>理性客观，讲清步骤</option><option>温暖走心，引发共鸣</option><option>观点鲜明，但不刻意煽动</option></select></div>
-<div><label>文章长度</label><select id="length"><option value="短篇（约300—500字）">短篇（约300—500字）</option><option value="中篇（约600—900字）">中篇（约600—900字）</option><option value="微头条（约150—300字）">微头条（约150—300字）</option></select></div>
-<div><label>选题关键词（可留空）</label><input id="topic" placeholder="例如：冰箱收纳、衣服去渍"></div>
-</div>
-<div class="actions"><button class="primary" id="generate">生成创作方案</button><button class="secondary" id="random">给我一个灵感</button></div>
-<p class="small">说明：本版本不调用付费模型，先用内置模板生成可编辑初稿与 AI 提示词。接入真正的 AI API 需要后续配置密钥，不能把密钥直接写在网页里。</p>
-</div>
-<div class="panel hidden" id="result">
-<h2>② 你的图文创作方案</h2>
-<div id="drafts"></div>
-<div class="actions"><button class="primary" id="copyall">复制整篇内容</button><button class="secondary" id="save">保存到草稿</button><button class="secondary" id="promptcopy">复制 AI 深度润色提示词</button></div>
-</div>
-<div class="panel">
-<h2>③ 封面与配图建议</h2>
-<div class="grid">
-<div><label>封面画面建议</label><textarea id="cover" placeholder="生成文章后自动给出配图方向"></textarea></div>
-<div><label>配图生成提示词（可复制到 ComfyUI）</label><textarea id="imageprompt" placeholder="生成文章后自动给出图片提示词"></textarea></div>
-</div>
-<div class="actions"><button class="secondary" id="copyimage">复制配图提示词</button></div>
-<p class="small">配图可使用你现有的 ComfyUI 工作流生成；建议使用原创图片，避免未经授权搬运他人图片。</p>
-</div>
+ <div class="panel">
+  <h2>① AI 服务连接</h2>
+  <label>应用访问密码（Cloudflare APP_PASSWORD）</label>
+  <input id="appPassword" type="password" autocomplete="current-password" placeholder="输入你之前设置的应用密码">
+  <div class="actions">
+   <button class="secondary" id="rememberPassword">本次会话记住密码</button>
+   <button class="secondary" id="clearPassword">清除密码</button>
+   <button class="secondary" id="testConnection">测试连接</button>
+  </div>
+  <div id="connectionStatus" class="status">尚未测试连接。密码不会写入公开网页代码。</div>
+ </div>
+
+ <div class="panel">
+  <h2>② 选择今天要写的内容</h2>
+  <div class="grid">
+   <div><label>内容频道</label>
+    <select id="channel">
+     <option>生活小妙招</option><option>美食与生活</option>
+     <option>生活感悟与情感</option><option>省钱与实用知识</option>
+     <option>AI与科技</option><option>热点与季节生活</option>
+    </select>
+   </div>
+   <div><label>文章风格</label>
+    <select id="style">
+     <option>实用亲切，像朋友分享</option>
+     <option>轻松有趣，有生活气</option>
+     <option>理性客观，讲清步骤</option>
+     <option>温暖走心，引发共鸣</option>
+     <option>观点鲜明，但不刻意煽动</option>
+    </select>
+   </div>
+   <div><label>文章长度</label>
+    <select id="length">
+     <option>短篇（约300—500字）</option>
+     <option>中篇（约600—900字）</option>
+     <option>微头条（约150—300字）</option>
+    </select>
+   </div>
+   <div><label>选题关键词（可留空）</label>
+    <input id="topic" placeholder="例如：冰箱收纳、衣服去渍">
+   </div>
+  </div>
+  <div class="actions">
+   <button class="primary" id="generate">调用 AI 生成文章</button>
+   <button class="secondary" id="random">给我一个灵感</button>
+  </div>
+  <div id="generationStatus" class="status">准备就绪。输入密码后即可调用 AI。</div>
+ </div>
+
+ <div class="panel hidden" id="result">
+  <h2>③ AI 创作结果</h2>
+  <p class="muted">AI 会给出标题、正文和互动结尾。请在发布前自行编辑、核实。</p>
+  <label>AI 生成内容（可直接编辑）</label>
+  <textarea id="editbody" style="min-height:360px"></textarea>
+  <div class="actions">
+   <button class="primary" id="copyall">复制文章</button>
+   <button class="secondary" id="save">保存到草稿</button>
+   <button class="secondary" id="regenerate">换一版</button>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2>④ 封面与配图建议</h2>
+  <label>封面画面建议</label>
+  <textarea id="cover" placeholder="生成文章后自动给出封面方向"></textarea>
+  <label style="margin-top:10px">ComfyUI 配图生成提示词</label>
+  <textarea id="imageprompt" placeholder="生成文章后自动给出图片提示词"></textarea>
+  <div class="actions">
+   <button class="secondary" id="copyimage">复制配图提示词</button>
+  </div>
+  <p class="small">建议使用原创配图。生成图片时，请检查画面是否准确表达文章内容。</p>
+ </div>
 </section>
+
 <section id="ideas" class="hidden">
-<div class="panel"><h2>选题灵感库</h2><p class="muted">点击一个题目，带入创作工作台。题目只是灵感，发布前请核实事实与实际操作效果。</p><div id="ideaList"></div></div>
+ <div class="panel">
+  <h2>选题灵感库</h2>
+  <p class="muted">点击题目即可带入创作工作台。</p>
+  <div id="ideaList"></div>
+ </div>
 </section>
+
 <section id="records" class="hidden">
-<div class="panel"><h2>发布记录与数据复盘</h2><p class="muted">数据保存在当前浏览器本地，不会自动读取头条后台数据。</p>
-<div class="grid"><div><label>文章标题</label><input id="rtitle" placeholder="填写实际发布标题"></div><div><label>发布日期</label><input id="rdate" type="date"></div></div>
-<div class="grid" style="margin-top:9px"><div><label>阅读量</label><input id="rreads" type="number" min="0" placeholder="0"></div><div><label>点赞数</label><input id="rlikes" type="number" min="0" placeholder="0"></div><div><label>评论数</label><input id="rcomments" type="number" min="0" placeholder="0"></div><div><label>收藏数</label><input id="rfavs" type="number" min="0" placeholder="0"></div></div>
-<div class="actions"><button class="primary" id="addrecord">保存记录</button></div><div id="recordList"></div>
-</div></section>
+ <div class="panel">
+  <h2>发布记录与数据复盘</h2>
+  <p class="muted">数据保存在当前浏览器本地，不会自动读取头条后台数据。</p>
+  <div class="grid">
+   <div><label>文章标题</label><input id="rtitle" placeholder="填写实际发布标题"></div>
+   <div><label>发布日期</label><input id="rdate" type="date"></div>
+   <div><label>阅读量</label><input id="rreads" type="number" min="0" placeholder="0"></div>
+   <div><label>点赞数</label><input id="rlikes" type="number" min="0" placeholder="0"></div>
+   <div><label>评论数</label><input id="rcomments" type="number" min="0" placeholder="0"></div>
+   <div><label>收藏数</label><input id="rfavs" type="number" min="0" placeholder="0"></div>
+  </div>
+  <div class="actions"><button class="primary" id="addrecord">保存记录</button></div>
+  <div id="recordList"></div>
+ </div>
+ <div class="panel">
+  <h2>本机保存的草稿</h2>
+  <div id="draftList"></div>
+ </div>
+</section>
+
 <section id="guide" class="hidden">
-<div class="panel"><h2>使用说明与创作原则</h2>
-<ol><li>先选频道，再输入你自己的经历、观察或关键词。</li><li>生成后修改文章，补充真实体验、具体细节和独立观点。</li><li>核实涉及健康、金钱、安全、政策和热点的事实；不要把未经验证的偏方当成建议。</li><li>图片优先使用自己制作或有授权的素材。</li><li>按平台当时的规则选择原创、声明 AI 辅助等选项；不要把纯 AI 生成稿直接冒充完全原创。</li><li>发布后把后台数据录入“发布记录”，每周比较不同频道的表现。</li></ol>
-<div class="notice">本工具不保证阅读量、点赞量或收益，也不自动发布。标题要有吸引力，但不能虚构效果、制造恐慌或使用误导性信息。</div>
-<h2 style="margin-top:18px">后续升级方向</h2><p>第二版可接入低成本 AI 模型 API，实现真正的实时选题、长文生成和多版本改写；也可增加 ComfyUI 配图工作流接口。建议先用这一版验证你的选题和发布节奏。</p>
-</div></section>
-<div class="footer">头条图文创作助手 · 本地草稿工具</div>
+ <div class="panel">
+  <h2>使用说明与创作原则</h2>
+  <ol>
+   <li>输入 Cloudflare 应用密码，测试连接成功后再生成文章。</li>
+   <li>选择频道、风格、篇幅，并输入选题关键词。</li>
+   <li>AI 生成后，请补充自己的真实经历、观察和观点。</li>
+   <li>核实健康、金钱、安全、政策和热点相关事实。</li>
+   <li>图片优先使用自己制作或有授权的素材。</li>
+   <li>按平台当时的规则选择原创、AI 辅助等声明，不要虚构个人经历。</li>
+   <li>发布后把后台数据录入“发布记录”。</li>
+  </ol>
+  <div class="notice">本工具不保证阅读量、点赞量或收益，也不会自动发布。AI 生成内容必须经过人工审核。</div>
+ </div>
+</section>
+<div class="footer">今日头条 AI 图文创作助手 · AI 辅助创作，人工审核发布</div>
 </main>
+
 <script>
 const $=id=>document.getElementById(id);
+const API="https://toutiao-creator-api.narotuk286.workers.dev";
 const ideas={
-"生活小妙招":["厨房抹布怎样清洗和晾干更卫生？","冰箱收纳有哪些容易被忽略的小细节？","衣服沾上常见污渍，先做哪一步更稳妥？","家里总觉得乱，先整理这三个高频区域","清洁家电时，哪些地方最容易被忽略？","旧毛巾、旧衣物如何分类处理更合理？","浴室防潮，哪些日常习惯值得坚持？","日常用品说明书里容易被忽略的使用提醒"],
-"美食与生活":["剩米饭怎样保存和再利用更安全？","买回家的绿叶菜如何分装保存？","做家常菜时，什么时候放盐更合适？","一周家常菜单怎样安排更省心？","厨房里哪些食材不适合长期常温存放？"],
-"生活感悟与情感":["成年人的体面，有时是把生活安排妥当","真正舒服的关系，离不开这几个小细节","人到中年，开始学会把时间留给自己","生活不必事事比较，适合自己更重要","你最近一次感到幸福，是因为什么小事？"],
-"省钱与实用知识":["买日用品前，先看清这几个信息","家庭记账怎样开始才容易坚持？","哪些东西适合按需购买，而不是囤货？","如何用一张清单减少冲动消费？","家里常见电器，哪些使用习惯更省电？"],
-"AI与科技":["普通人怎样用 AI 整理一天的待办事项？","AI 生成内容，哪些地方仍需要人工核实？","手机里这几类权限，值得定期检查","如何用 AI 把复杂说明整理成易懂步骤？","面对 AI 热点，怎样分辨真实进展与营销话术？"],
-"热点与季节生活":["换季整理衣柜，先做哪几步？","冬季居家保暖，别忽略通风和用电安全","节假日出行前，家里哪些事项要检查？","天气变化时，如何安排日常家务更轻松？","季节性食品购买时，如何查看新鲜度？"]
+"生活小妙招":["厨房抹布怎样清洗和晾干更卫生？","冰箱收纳有哪些容易被忽略的小细节？","衣服沾上常见污渍，先做哪一步更稳妥？","家里总觉得乱，先整理这三个高频区域","清洁家电时，哪些地方最容易被忽略？","浴室防潮，哪些日常习惯值得坚持？"],
+"美食与生活":["剩米饭怎样保存和再利用更安全？","买回家的绿叶菜如何分装保存？","一周家常菜单怎样安排更省心？","厨房里哪些食材不适合长期常温存放？"],
+"生活感悟与情感":["成年人的体面，有时是把生活安排妥当","真正舒服的关系，离不开这几个小细节","人到中年，开始学会把时间留给自己","生活不必事事比较，适合自己更重要"],
+"省钱与实用知识":["买日用品前，先看清这几个信息","家庭记账怎样开始才容易坚持？","哪些东西适合按需购买，而不是囤货？","如何用一张清单减少冲动消费？"],
+"AI与科技":["普通人怎样用 AI 整理一天的待办事项？","AI 生成内容，哪些地方仍需要人工核实？","手机里这几类权限，值得定期检查","如何用 AI 把复杂说明整理成易懂步骤？"],
+"热点与季节生活":["换季整理衣柜，先做哪几步？","冬季居家保暖，别忽略通风和用电安全","节假日出行前，家里哪些事项要检查？","天气变化时，如何安排日常家务更轻松？"]
 };
-let current="";
-function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
-function switchTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));['create','ideas','records','guide'].forEach(x=>$(x).classList.toggle('hidden',x!==t))}
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-function makeDraft(){
- const ch=$('channel').value, style=$('style').value, len=$('length').value, topic=$('topic').value.trim()||pick(ideas[ch]);
- current=topic;
- const titles=[`这个生活细节，很多人可能一直没注意到：${topic.replace(/[？?]$/,'')}`,`分享一个实用经验：${topic.replace(/[？?]$/,'')}`,`别急着动手，关于“${topic.replace(/[？?]$/,'')}”先弄清这几点`];
- const body=`生活中有些事情看起来很小，真正遇到时却容易让人手忙脚乱。今天想聊聊：${topic}\n\n先说一个容易忽略的地方：不要急着照搬网上的做法，先看看自家的实际情况、物品说明和使用环境。不同材料、不同条件，处理方式可能并不一样。\n\n可以从这几步开始：\n1. 先观察问题出现在哪里，把需要处理的范围弄清楚。\n2. 查看产品说明或可靠资料，确认适用条件和注意事项。\n3. 先在不显眼的小范围尝试，确认没有损坏或其他风险，再继续操作。\n4. 做完后及时清理、收纳，并记录真正有效的方法，下次就不用重新摸索。\n\n我觉得，实用的小技巧不一定要多复杂，关键是安全、方便，而且适合自己的生活习惯。遇到涉及电器、化学清洁剂、食品安全或身体健康的问题，更要以专业说明和可靠信息为准，不要轻信所谓的“万能偏方”。\n\n每个人都有自己的生活经验。你在这方面有没有更好用、亲测有效的方法？欢迎在评论区分享，也可以说说你最想解决的生活小难题。`;
- $('drafts').innerHTML=`<div class="article"><div class="meta">频道：${ch} · 规格：${len} · 风格：${style}</div><h3>标题备选</h3>${titles.map((t,i)=>`<p><b>${i+1}.</b> ${t}</p>`).join('')}<h3 style="margin-top:12px">正文初稿</h3><p id="bodytext">${body}</p><label style="margin-top:10px">编辑正文</label><textarea id="editbody">${body}</textarea><label style="margin-top:10px">发布前补充你的真实经历/观察</label><textarea id="personal" placeholder="例如：我自己试过……实际效果是……"></textarea><p class="small">提示：这是一份结构化初稿，不代表已经核实所有具体事实。请加入真实内容并自行审核。</p></div>`;
- $('cover').value=`生活场景实拍风格：围绕“${topic}”呈现一个清晰、整洁、真实的生活场景。自然光，主体突出，画面简洁，不出现文字、水印或品牌标识。`;
- $('imageprompt').value=`为一篇关于“${topic}”的生活实用图文制作原创配图。真实摄影风格，明亮自然光，构图简洁，主体清晰，细节可信，不要文字、标志、水印，不要夸张或虚构危险操作。`;
- $('result').classList.remove('hidden');
+let currentTopic="";
+let lastRequest=null;
+
+function getPassword(){return $("appPassword").value.trim()}
+function setStatus(id,msg,type=""){
+ const el=$(id);el.textContent=msg;el.className="status "+type;
 }
-$('generate').onclick=makeDraft;
-$('random').onclick=()=>{$('topic').value=pick(ideas[$('channel').value]);makeDraft()};
-$('copyall').onclick=()=>{const t=[...$('drafts').querySelectorAll('h3,p')].map(x=>x.innerText).join('\n');navigator.clipboard?.writeText(t)};
-$('promptcopy').onclick=()=>{const p=`请基于以下选题写一篇适合今日头条的图文初稿：${current}。风格：${$('style').value}；长度：${$('length').value}。请提供3个准确、不夸张的标题，正文结构清晰，开头自然吸引读者，给出可核实的实用信息，并标注需要事实核查的内容。不要编造亲身经历、数据、新闻或权威结论。最后提出一个自然的问题促进交流。请提醒我补充个人真实体验。`;navigator.clipboard?.writeText(p)};
-$('copyimage').onclick=()=>navigator.clipboard?.writeText($('imageprompt').value);
-$('save').onclick=()=>{const items=JSON.parse(localStorage.getItem('drafts')||'[]');items.unshift({title:current,body:$('editbody')?.value||'',date:new Date().toLocaleString()});localStorage.setItem('drafts',JSON.stringify(items));alert('已保存在本机浏览器草稿中。')};
-function renderIdeas(){let out='';for(const [c,arr] of Object.entries(ideas)){out+=`<h3 style="font-size:15px;margin:14px 0 8px">${c}</h3><div class="chips">${arr.map(x=>`<button class="chip" data-idea="${x.replaceAll('"','&quot;')}" data-channel="${c}">${x}</button>`).join('')}</div>`}$('ideaList').innerHTML=out;document.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{$('channel').value=b.dataset.channel;$('topic').value=b.dataset.idea;switchTab('create');makeDraft()})}
+function switchTab(t){
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+ ["create","ideas","records","guide"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+function passwordReady(){
+ if(!getPassword()){
+  setStatus("connectionStatus","请先输入你的 APP_PASSWORD。","error");
+  $("appPassword").focus();return false;
+ }
+ return true;
+}
+
+async function apiRequest(path,options={}){
+ const password=getPassword();
+ const response=await fetch(API+path,{
+  ...options,
+  headers:{
+   "Content-Type":"application/json",
+   "X-App-Password":password,
+   ...(options.headers||{})
+  }
+ });
+ const data=await response.json().catch(()=>({error:"服务器返回了无法识别的内容"}));
+ if(!response.ok)throw new Error(data.details||data.error||("请求失败，HTTP "+response.status));
+ return data;
+}
+
+$("rememberPassword").onclick=()=>{
+ if(!passwordReady())return;
+ sessionStorage.setItem("toutiao_app_password",getPassword());
+ setStatus("connectionStatus","密码已保存在当前浏览器会话中，关闭浏览器会话后通常会清除。","ok");
+};
+$("clearPassword").onclick=()=>{
+ $("appPassword").value="";
+ sessionStorage.removeItem("toutiao_app_password");
+ setStatus("connectionStatus","已清除本次会话保存的密码。");
+};
+$("appPassword").value=sessionStorage.getItem("toutiao_app_password")||"";
+
+$("testConnection").onclick=async()=>{
+ if(!passwordReady())return;
+ setStatus("connectionStatus","正在测试后端连接……");
+ try{
+  const response=await fetch(API+"/health");
+  const data=await response.json();
+  if(!response.ok||!data.success)throw new Error("健康检查未通过");
+  await apiRequest("/api/generate",{
+   method:"POST",
+   body:JSON.stringify({messages:[
+    {role:"user",content:"请只回复：连接测试成功"}
+   ]})
+  });
+  setStatus("connectionStatus","连接成功！Cloudflare、访问密码和 AI 模型均已通过测试。","ok");
+ }catch(e){
+  setStatus("connectionStatus","连接失败："+e.message,"error");
+ }
+};
+
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
+$("random").onclick=()=>{
+ const ch=$("channel").value;
+ $("topic").value=pick(ideas[ch]||ideas["生活小妙招"]);
+};
+
+function buildPrompt(){
+ const channel=$("channel").value;
+ const style=$("style").value;
+ const length=$("length").value;
+ const topic=$("topic").value.trim()||"请根据所选频道推荐一个有实用价值、适合普通读者的选题";
+ currentTopic=topic;
+ return `你是一位熟悉中文内容平台的图文编辑。请为今日头条创作一篇有阅读吸引力、信息真实、表达自然的文章。
+
+内容频道：${channel}
+文章风格：${style}
+篇幅要求：${length}
+用户选题：${topic}
+
+请严格按照以下结构输出：
+
+【选题角度】
+用一两句话说明文章切入点。
+
+【标题备选】
+提供5个不同角度的标题。标题要具体、有吸引力，不夸大、不制造恐慌、不虚构结果。
+
+【推荐标题】
+从5个标题中选出最合适的一个，并说明理由。
+
+【正文】
+写出完整文章。开头自然抓住读者注意力，主体有清楚的层次，内容具体、有价值，结尾自然引导读者交流。避免空话套话和重复表达。
+
+【互动结尾】
+单独给出一个适合评论区交流的问题。
+
+【事实核查提醒】
+列出文章中发布前需要核实的事实、数据或注意事项。如果没有具体事实需要核实，请明确说明。
+
+【封面建议】
+给出适合文章的封面画面构思。
+
+【配图提示词】
+给出一段适合 ComfyUI 的中文图像生成提示词，画面真实、主体明确、构图合理，不要文字、水印和品牌标志。
+
+重要要求：
+1. 不得编造新闻、数据、专家观点、研究结论或个人亲身经历。
+2. 不确定的事实要明确说明，不要假装已经核实。
+3. 生活技巧涉及食品、电器、清洁剂、健康和安全时，必须提示适用条件和风险。
+4. 不要使用标题党、虚假承诺或夸张效果。
+5. 语言自然，像一个有经验的人在认真分享，而不是机械拼接模板。
+6. 不要声称文章已经符合平台原创或首发资格。
+7. 严格遵守用户要求的篇幅。`;
+}
+
+function extractSection(text,name,nextNames){
+ const start=text.indexOf("【"+name+"】");
+ if(start<0)return "";
+ const contentStart=start+("【"+name+"】").length;
+ let end=text.length;
+ for(const n of nextNames){
+  const p=text.indexOf("【"+n+"】",contentStart);
+  if(p>=0&&p<end)end=p;
+ }
+ return text.slice(contentStart,end).trim();
+}
+
+function makeImageSuggestions(content){
+ const cover=extractSection(content,"封面建议",["配图提示词"]);
+ const prompt=extractSection(content,"配图提示词",[]);
+ $("cover").value=cover||("围绕“"+currentTopic+"”设计真实、清晰、自然的生活场景封面，主体突出，避免文字和水印。");
+ $("imageprompt").value=prompt||("为主题“"+currentTopic+"”制作真实摄影风格原创配图，自然光，主体清晰，构图简洁，无文字、无水印。");
+}
+
+async function generateArticle(){
+ if(!passwordReady())return;
+ lastRequest=buildPrompt();
+ const btn=$("generate");
+ btn.disabled=true;
+ $("regenerate").disabled=true;
+ $("result").classList.add("hidden");
+ setStatus("generationStatus","AI 正在构思选题、撰写标题和正文，请稍候……");
+ try{
+  const data=await apiRequest("/api/generate",{
+   method:"POST",
+   body:JSON.stringify({messages:[
+    {role:"system",content:"你是严谨、优秀的中文图文创作编辑。遵循用户的结构和事实要求。"},
+    {role:"user",content:lastRequest}
+   ]})
+  });
+  if(!data.content)throw new Error("模型没有返回文章内容，请稍后重试。");
+  $("editbody").value=data.content;
+  makeImageSuggestions(data.content);
+  $("result").classList.remove("hidden");
+  setStatus("generationStatus","生成成功！模型："+(data.model||"OpenRouter")+"\n请检查事实、补充真实体验并编辑后再发布。","ok");
+ }catch(e){
+  setStatus("generationStatus","生成失败："+e.message+"\n请检查密码、网络或稍后重试。","error");
+ }finally{
+  btn.disabled=false;
+  $("regenerate").disabled=false;
+ }
+}
+$("generate").onclick=generateArticle;
+$("regenerate").onclick=generateArticle;
+
+async function copyText(text){
+ try{
+  await navigator.clipboard.writeText(text);
+  alert("复制成功！");
+ }catch(e){
+  alert("浏览器未允许自动复制，请手动选择文本复制。");
+ }
+}
+$("copyall").onclick=()=>copyText($("editbody").value);
+$("copyimage").onclick=()=>copyText($("imageprompt").value);
+
+$("save").onclick=()=>{
+ const items=JSON.parse(localStorage.getItem("drafts")||"[]");
+ items.unshift({
+  title:currentTopic||"未命名文章",
+  body:$("editbody").value,
+  date:new Date().toLocaleString()
+ });
+ localStorage.setItem("drafts",JSON.stringify(items));
+ alert("已保存到当前浏览器草稿。");
+ renderDrafts();
+};
+
+function renderIdeas(){
+ let out="";
+ for(const [channel,arr] of Object.entries(ideas)){
+  out+=`<h3>${channel}</h3><div class="chips">`;
+  arr.forEach((topic,i)=>{
+   out+=`<button class="chip" data-channel-index="${Object.keys(ideas).indexOf(channel)}" data-idea-index="${i}">${topic}</button>`;
+  });
+  out+="</div>";
+ }
+ $("ideaList").innerHTML=out;
+ $("ideaList").querySelectorAll("[data-idea-index]").forEach(b=>{
+  b.onclick=()=>{
+   const channel=Object.keys(ideas)[Number(b.dataset.channelIndex)];
+   const topic=ideas[channel][Number(b.dataset.ideaIndex)];
+   $("channel").value=channel;
+   $("topic").value=topic;
+   switchTab("create");
+   window.scrollTo({top:0,behavior:"smooth"});
+  };
+ });
+}
 renderIdeas();
-$('rdate').value=new Date().toISOString().slice(0,10);
-$('addrecord').onclick=()=>{const r={title:$('rtitle').value,date:$('rdate').value,reads:+$('rreads').value||0,likes:+$('rlikes').value||0,comments:+$('rcomments').value||0,favs:+$('rfavs').value||0};if(!r.title){alert('请填写文章标题');return}const a=JSON.parse(localStorage.getItem('records')||'[]');a.unshift(r);localStorage.setItem('records',JSON.stringify(a));renderRecords();$('rtitle').value=''};
-function renderRecords(){const a=JSON.parse(localStorage.getItem('records')||'[]');$('recordList').innerHTML=a.length?a.map((r,i)=>`<div class="article"><b>${r.title}</b><div class="meta">${r.date} · 阅读 ${r.reads} · 点赞 ${r.likes} · 评论 ${r.comments} · 收藏 ${r.favs}</div><button class="danger" onclick="delRecord(${i})">删除</button></div>`).join(''):'<p class="muted">还没有记录。发布后把数据填在上方即可。'}
-window.delRecord=i=>{const a=JSON.parse(localStorage.getItem('records')||'[]');a.splice(i,1);localStorage.setItem('records',JSON.stringify(a));renderRecords()};renderRecords();
+
+$("rdate").value=new Date().toISOString().slice(0,10);
+$("addrecord").onclick=()=>{
+ const r={
+  title:$("rtitle").value.trim(),date:$("rdate").value,
+  reads:+$("rreads").value||0,likes:+$("rlikes").value||0,
+  comments:+$("rcomments").value||0,favs:+$("rfavs").value||0
+ };
+ if(!r.title){alert("请填写文章标题");return}
+ const a=JSON.parse(localStorage.getItem("records")||"[]");
+ a.unshift(r);
+ localStorage.setItem("records",JSON.stringify(a));
+ renderRecords();
+ $("rtitle").value="";
+ $("rreads").value="";$("rlikes").value="";
+ $("rcomments").value="";$("rfavs").value="";
+};
+
+function renderRecords(){
+ const a=JSON.parse(localStorage.getItem("records")||"[]");
+ $("recordList").innerHTML=a.length?a.map((r,i)=>
+  `<div class="article"><b>${escapeHTML(r.title)}</b>
+  <div class="meta">${escapeHTML(r.date)} · 阅读 ${r.reads} · 点赞 ${r.likes} · 评论 ${r.comments} · 收藏 ${r.favs}</div>
+  <button class="danger" data-delete-record="${i}">删除</button></div>`
+ ).join(""):'<p class="muted">还没有发布记录。</p>';
+ $("recordList").querySelectorAll("[data-delete-record]").forEach(b=>{
+  b.onclick=()=>{
+   const list=JSON.parse(localStorage.getItem("records")||"[]");
+   list.splice(Number(b.dataset.deleteRecord),1);
+   localStorage.setItem("records",JSON.stringify(list));
+   renderRecords();
+  };
+ });
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function renderDrafts(){
+ const a=JSON.parse(localStorage.getItem("drafts")||"[]");
+ $("draftList").innerHTML=a.length?a.map((d,i)=>
+  `<div class="article"><b>${escapeHTML(d.title)}</b>
+  <div class="meta">${escapeHTML(d.date)}</div>
+  <button class="secondary" data-open-draft="${i}">打开草稿</button>
+  <button class="danger" data-delete-draft="${i}">删除</button></div>`
+ ).join(""):'<p class="muted">还没有保存的草稿。</p>';
+ $("draftList").querySelectorAll("[data-open-draft]").forEach(b=>{
+  b.onclick=()=>{
+   const d=JSON.parse(localStorage.getItem("drafts")||"[]")[Number(b.dataset.openDraft)];
+   if(!d)return;
+   currentTopic=d.title;
+   $("topic").value=d.title;
+   $("editbody").value=d.body;
+   $("result").classList.remove("hidden");
+   switchTab("create");
+  };
+ });
+ $("draftList").querySelectorAll("[data-delete-draft]").forEach(b=>{
+  b.onclick=()=>{
+   const list=JSON.parse(localStorage.getItem("drafts")||"[]");
+   list.splice(Number(b.dataset.deleteDraft),1);
+   localStorage.setItem("drafts",JSON.stringify(list));
+   renderDrafts();
+  };
+ });
+}
+renderRecords();
+renderDrafts();
 </script>
-</body></html>
+</body>
+</html>
