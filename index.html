@@ -102,6 +102,15 @@ button:disabled{opacity:.55;cursor:not-allowed}
    <div><label>选题关键词（可留空）</label>
     <input id="topic" placeholder="例如：冰箱收纳、衣服去渍">
    </div>
+   <div><label>免费模型（每次只请求一个）</label>
+    <select id="model">
+     <option value="nvidia/nemotron-3.5-lightning:free">NVIDIA Nemotron 3.5 Lightning（免费）</option>
+     <option value="z-ai/glm-5.3:free">GLM 5.3（免费）</option>
+     <option value="prime-intellect/intellect-4:free">INTELLECT-4（免费）</option>
+     <option value="recursive/flint-v1.1:free">Flint 1.1（免费）</option>
+    </select>
+    <p class="small">每次生成只调用所选模型一次；失败后不会自动消耗其他模型额度。</p>
+   </div>
   </div>
   <div class="actions">
    <button class="primary" id="generate">调用 AI 生成文章</button>
@@ -341,7 +350,7 @@ async function generateArticle(){
  try{
   const data=await apiRequest("/api/generate",{
    method:"POST",
-   body:JSON.stringify({messages:[
+   body:JSON.stringify({model:$("model").value,messages:[
     {role:"system",content:"你是严谨、优秀的中文图文创作编辑。遵循用户的结构和事实要求。"},
     {role:"user",content:lastRequest}
    ]})
@@ -350,7 +359,7 @@ async function generateArticle(){
   $("editbody").value=data.content;
   makeImageSuggestions(data.content);
   $("result").classList.remove("hidden");
-  setStatus("generationStatus","生成成功！模型："+(data.model||"OpenRouter")+"\n请检查事实、补充真实体验并编辑后再发布。","ok");
+  setStatus("generationStatus","生成成功！模型："+(data.model||"OpenRouter")+"\n本次请求次数：1。请检查事实、补充真实体验并编辑后再发布。","ok");
  }catch(e){
   setStatus("generationStatus","生成失败："+e.message+"\n请检查密码、网络或稍后重试。","error");
  }finally{
