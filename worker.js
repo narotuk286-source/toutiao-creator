@@ -4,47 +4,46 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, X-App-Password",
 };
 
-function json(data, status = 200) {
+function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+    headers: { ...corsHeaders, ...extraHeaders, "Content-Type": "application/json; charset=utf-8" },
   });
 }
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function extractText(message) {
   if (!message) return "";
   const content = message.content;
   if (typeof content === "string") return content.trim();
   if (Array.isArray(content)) {
-    return content
-      .map((part) => {
-        if (typeof part === "string") return part;
-        if (part && typeof part.text === "string") return part.text;
-        return "";
-      })
-      .join("\n")
-      .trim();
+    return content.map((part) => {
+      if (typeof part === "string") return part;
+      if (part && typeof part.text === "string") return part.text;
+      return "";
+    }).join("\n").trim();
   }
   if (typeof message.output_text === "string") return message.output_text.trim();
   return "";
 }
 
-function safeDetail(result, status) {
-  const err = result?.error?.message || result?.message || "";
+function safeDetail(result, status, retryAfter) {
+  const err = result?.error || {};
+  const metadata = err.metadata || {};
   const choice = result?.choices?.[0];
-  const finish = choice?.finish_reason || "not_returned";
-  const refusal = choice?.message?.refusal;
-  return [
-    err ? "上游错误：" + String(err).slice(0, 500) : "",
+  const details = [
+    err.message ? "上游错误：" + String(err.message).slice(0, 400) : "",
     "HTTP：" + status,
     "模型：" + (result?.model || "unknown"),
-    "finish_reason：" + finish,
-    refusal ? "拒绝原因：" + String(refusal).slice(0, 300) : "",
+    "供应商：" + (result?.provider || metadata.provider_name || "未提供"),
+    "错误类型：" + (metadata.error_type || "未提供"),
+    "供应商错误码：" + (metadata.provider_code || "未提供"),
+    "限流来源：" + (metadata.limit_source || "未提供"),
+    "finish_reason：" + (choice?.finish_reason || "not_returned"),
+    retryAfter ? "Retry-After：" + retryAfter + " 秒" : "",
     !choice ? "没有返回 choices 数据。" : "",
     choice && !extractText(choice.message) ? "模型返回了空正文。" : "",
-  ].filter(Boolean).join("\n");
+  ];
+  return details.filter(Boolean).join("\n");
 }
 
 export default {
@@ -83,74 +82,82 @@ export default {
       return json({ error: "缺少有效的 messages 参数" }, 400);
     }
 
-    const attempts = 1;
-    let lastFailure = "模型暂时没有返回可用内容。";
+    // 所有候选项均为 OpenRouter 免费模型（模型 ID 均以 :free 结尾）。
+    // OpenRouter 会按顺序自动切换；不会回退到付费模型。
+    const modelChain = [
+      "nvidia/nemotron-3.5-lightning:free",
+      "prime-intellect/intellect-4:free",
+      "recursive/flint-v1.1:free",
+      "z-ai/glm-5.3:free",
+    ];
 
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-      let upstream;
+    try {
+      const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.OPENROUTER_API_KEY}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://narotuk286-source.github.io",
+          "X-Title": "Toutiao Creator",
+        },
+        body: JSON.stringify({
+          model: modelChain[0],
+          models: modelChain.slice(1),
+          messages: body.messages,
+          temperature: 0.7,
+          max_tokens: 4000,
+          stream: false,
+        }),
+        signal: AbortSignal.timeout(90000),
+      });
+
+      const retryAfter = upstream.headers.get("Retry-After");
+      const raw = await upstream.text();
       let result;
       try {
-        upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${env.OPENROUTER_API_KEY}`,
-            "Content-Type": "application/json",
-            "HTTP-Referer": "https://narotuk286-source.github.io",
-            "X-Title": "Toutiao Creator",
-          },
-          body: JSON.stringify({
-            model: "z-ai/glm-5.3:free",
-            messages: body.messages,
-            temperature: 0.7,
-            max_tokens: 5000,
-            reasoning: { effort: "low" },
-          }),
-          signal: AbortSignal.timeout(45000),
-        });
-
-        const raw = await upstream.text();
-        try { result = JSON.parse(raw); }
-        catch {
-          lastFailure = "OpenRouter 返回的不是 JSON。HTTP " + upstream.status + "；响应片段：" + raw.slice(0, 300);
-          if (attempt < attempts) { await sleep(900); continue; }
-          return json({ error: "AI 服务返回格式异常", details: lastFailure }, 502);
-        }
-
-        if (!upstream.ok) {
-          lastFailure = safeDetail(result, upstream.status);
-          if ((upstream.status === 429 || upstream.status >= 500) && attempt < attempts) {
-            await sleep(1200);
-            continue;
-          }
-          return json({ error: "OpenRouter 请求失败", details: lastFailure }, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502);
-        }
-
-        const choice = result?.choices?.[0];
-        const content = extractText(choice?.message);
-        if (content) {
-          return json({
-            success: true,
-            model: result.model || "openrouter/free",
-            content,
-            finish_reason: choice?.finish_reason || null,
-            attempts: attempt,
-          });
-        }
-
-        lastFailure = safeDetail(result, upstream.status);
-        if (attempt < attempts) { await sleep(900); continue; }
-      } catch (error) {
-        lastFailure = error?.name === "TimeoutError" || error?.name === "AbortError"
-          ? "请求 OpenRouter 超时（45 秒）。"
-          : "请求 OpenRouter 时发生网络错误：" + String(error?.message || error).slice(0, 300);
-        if (attempt < attempts) { await sleep(900); continue; }
+        result = JSON.parse(raw);
+      } catch {
+        return json({
+          success: false,
+          error: "OpenRouter 返回格式异常",
+          details: "HTTP：" + upstream.status + "\n响应片段：" + raw.slice(0, 300),
+        }, 502);
       }
-    }
 
-    return json({
-      success: false,
-      error: "模型连续尝试后仍未返回文章正文",
-      details: lastFailure + "\n已尝试次数：1。为节省免费额度，本版本不自动重复请求。",
-    }, 502);
+      if (!upstream.ok || result?.error) {
+        const status = Number(result?.error?.code || upstream.status || 502);
+        return json({
+          success: false,
+          error: "免费模型暂时无法完成请求",
+          details: safeDetail(result, status, retryAfter),
+          model_chain: modelChain,
+        }, status >= 400 && status < 600 ? status : 502);
+      }
+
+      const choice = result?.choices?.[0];
+      const content = extractText(choice?.message);
+      if (!content) {
+        return json({
+          success: false,
+          error: "免费模型路由已响应，但没有返回文章正文",
+          details: safeDetail(result, upstream.status, retryAfter),
+          model: result?.model || "unknown",
+        }, 502);
+      }
+
+      return json({
+        success: true,
+        model: result.model || "unknown",
+        provider: result.provider || null,
+        content,
+        finish_reason: choice?.finish_reason || null,
+        routing: "OpenRouter免费模型自动切换",
+      });
+    } catch (error) {
+      const message = error?.name === "TimeoutError" || error?.name === "AbortError"
+        ? "请求 OpenRouter 超时（90 秒）。"
+        : "请求 OpenRouter 时发生网络错误：" + String(error?.message || error).slice(0, 300);
+      return json({ success: false, error: "AI 服务暂时不可用", details: message }, 502);
+    }
   },
 };
