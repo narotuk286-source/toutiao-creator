@@ -245,16 +245,12 @@ $("testConnection").onclick=async()=>{
  if(!passwordReady())return;
  setStatus("connectionStatus","正在测试后端连接……");
  try{
-  const response=await fetch(API+"/health");
-  const data=await response.json();
-  if(!response.ok||!data.success)throw new Error("健康检查未通过");
-  await apiRequest("/api/generate",{
-   method:"POST",
-   body:JSON.stringify({messages:[
-    {role:"user",content:"请只回复：连接测试成功"}
-   ]})
-  });
-  setStatus("connectionStatus","连接成功！Cloudflare、访问密码和 AI 模型均已通过测试。","ok");
+  const health=await fetch(API+"/health");
+  const healthData=await health.json();
+  if(!health.ok||!healthData.success)throw new Error("后端健康检查未通过");
+  const authData=await apiRequest("/api/check");
+  if(!authData.success)throw new Error("密码验证未通过");
+  setStatus("connectionStatus","连接成功！Cloudflare 后端正常，应用密码验证通过。此测试不会调用 AI 模型，也不会消耗模型额度。","ok");
  }catch(e){
   setStatus("connectionStatus","连接失败："+e.message,"error");
  }
@@ -350,7 +346,7 @@ async function generateArticle(){
     {role:"user",content:lastRequest}
    ]})
   });
-  if(!data.content)throw new Error("模型没有返回文章内容，请稍后重试。");
+  if(typeof data.content!=="string"||!data.content.trim())throw new Error(data.details||data.error||"模型没有返回文章内容。");
   $("editbody").value=data.content;
   makeImageSuggestions(data.content);
   $("result").classList.remove("hidden");
