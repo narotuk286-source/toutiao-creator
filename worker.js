@@ -88,7 +88,6 @@ export default {
       "nvidia/nemotron-3.5-lightning:free",
       "prime-intellect/intellect-4:free",
       "recursive/flint-v1.1:free",
-      "z-ai/glm-5.3:free",
     ];
 
     try {
