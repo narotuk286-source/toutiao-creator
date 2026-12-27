@@ -83,7 +83,7 @@ export default {
       return json({ error: "缺少有效的 messages 参数" }, 400);
     }
 
-    const attempts = 2;
+    const attempts = 1;
     let lastFailure = "模型暂时没有返回可用内容。";
 
     for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -99,10 +99,11 @@ export default {
             "X-Title": "Toutiao Creator",
           },
           body: JSON.stringify({
-            model: "openrouter/free",
+            model: "z-ai/glm-5.3:free",
             messages: body.messages,
             temperature: 0.7,
-            max_tokens: 2400,
+            max_tokens: 5000,
+            reasoning: { effort: "low" },
           }),
           signal: AbortSignal.timeout(45000),
         });
@@ -149,7 +150,7 @@ export default {
     return json({
       success: false,
       error: "模型连续尝试后仍未返回文章正文",
-      details: lastFailure + "\n已尝试次数：2。重试可能消耗额外免费额度。",
+      details: lastFailure + "\n已尝试次数：1。为节省免费额度，本版本不自动重复请求。",
     }, 502);
   },
 };
