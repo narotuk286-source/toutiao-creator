@@ -105,7 +105,7 @@ export default {
           max_tokens: 5000,
           stream: false,
         }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(60000),
       });
 
       const retryAfter = upstream.headers.get("Retry-After");
