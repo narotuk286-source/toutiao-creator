@@ -80,19 +80,17 @@ export default {
       return json({ error: "缺少有效的 messages 参数" }, 400);
     }
 
-    // 每个模型单独请求。即使上一个模型返回 HTTP 200 但正文为空，
-    // 也会由 Worker 主动切换到下一个免费模型。
-    // 所有模型 ID 均带 :free，不会自动切换到付费模型。
-    const modelChain = [
+    // 免费优先模式：每次生成只请求用户明确选择的一个免费模型。
+    // 不自动fallback、不自动重试，避免一次操作消耗多次免费请求额度。
+    const freeModels = [
       "nvidia/nemotron-3.5-lightning:free",
       "z-ai/glm-5.3:free",
       "prime-intellect/intellect-4:free",
       "recursive/flint-v1.1:free",
     ];
-
-    const failures = [];
-    for (let index = 0; index < modelChain.length; index++) {
-      const model = modelChain[index];
+    const model = freeModels.includes(body.model)
+      ? body.model
+      : freeModels[0];
       try {
         const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
@@ -109,7 +107,7 @@ export default {
             max_tokens: 5000,
             stream: false,
           }),
-          signal: AbortSignal.timeout(35000),
+          signal: AbortSignal.timeout(20000),
         });
 
         const retryAfter = upstream.headers.get("Retry-After");
@@ -133,8 +131,8 @@ export default {
             provider: result.provider || null,
             content,
             finish_reason: choice?.finish_reason || null,
-            attempts: index + 1,
-            routing: "Worker逐个尝试免费模型（含空正文切换）",
+            attempts: 1,
+            routing: "单模型免费模式；不自动fallback、不自动重试",
           });
         }
 
@@ -147,7 +145,7 @@ export default {
         // length 即使有部分文本也视为截断，避免把不完整文章交给前端。
       } catch (error) {
         const message = error?.name === "TimeoutError" || error?.name === "AbortError"
-          ? "请求超时（35 秒）"
+          ? "请求超时（20 秒）"
           : String(error?.message || error).slice(0, 250);
         failures.push(model + "：网络/请求异常：" + message);
       }
@@ -155,10 +153,10 @@ export default {
 
     return json({
       success: false,
-      error: "所有免费模型都未能生成完整文章",
-      details: failures.join("\n\n--------------------\n\n") +
-        "\n\n已按顺序尝试 " + modelChain.length + " 个免费模型。每次尝试可能计入对应模型的免费请求额度；未调用付费模型。",
-      attempted_models: modelChain,
+      error: "所选免费模型暂时无法生成完整文章",
+      details: failures.join("\n\n") +
+        "\n\n本次只请求了 1 个免费模型，没有自动切换或重试；未调用付费模型。你可以稍后重试，或在页面中手动选择另一个免费模型。",
+      attempted_models: [model],
     }, 502);
   },
 };
